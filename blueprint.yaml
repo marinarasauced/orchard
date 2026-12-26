@@ -55,3 +55,6 @@ packages:
   - name: newtonian
     path: ros2_ws/src/newtonian/newtonian
     venv: "newtonian"
+  # estimators::terrain
+  - name: peach_estimators_terrain
+    path: ros2_ws/src/peach/peach_estimator_terrain
