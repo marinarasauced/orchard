@@ -4,3 +4,6 @@
 [submodule "libraries/peach_random"]
 	path = libraries/peach_random
 	url = git@github.com:marinarasauced/peach_random.git
+[submodule "libraries/peach_featherstone"]
+	path = libraries/peach_featherstone
+	url = git@github.com:marinarasauced/peach_featherstone.git
