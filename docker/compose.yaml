@@ -29,8 +29,8 @@ services:
     volumes:
       # build configuration (read-only)
       - ../blueprint.yaml:/home/${DEVELOPER}/blueprint.yaml:ro
-      - ../peach/libraries:/home/${DEVELOPER}/libraries
-      - ../peach/ros2_ws:/home/${DEVELOPER}/ros2_ws
+      - ../libraries:/home/${DEVELOPER}/libraries
+      - ../ros2_ws:/home/${DEVELOPER}/ros2_ws
       # libraries
       - lib-install:/home/${DEVELOPER}/.local
       # ros2_ws

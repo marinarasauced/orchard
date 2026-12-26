@@ -21,5 +21,26 @@ venvs:
 # C++ libraries
 libraries:
 
+  # math
+  - name: peach_math
+    path: libraries/peach_math
+  # random
+  - name: peach_random
+    path: libraries/peach_random
+
+  # dynamics
+  - name: peach_featherstone
+    path: libraries/peach_featherstone
+    depends:
+      - peach_math
+    cmake_args:
+      - -DPEACH_FEATHERSTONE_VERIFICATION=ON
+  
+  # control::mppi
+  - name: peach_control_mppi
+    path: libraries/peach_control_mppi
+    depends:
+      - peach_random
+
 # ROS 2 packages
 packages:
