@@ -1,0 +1,58 @@
+
+name: orchard
+
+services:
+
+  dev:
+
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE}
+        ROS_DISTRO: ${ROS_DISTRO}
+        ROS_META: ${ROS_META}
+        UID: ${UID}
+        GID: ${GID}
+        USERNAME: ${DEVELOPER}
+        COMMAND: ${COMMAND:-workspace}
+
+    image: ${IMAGE}
+    platform: ${PLATFORM:-linux/amd64}
+    hostname: marinarasauced
+    gpus: all   # try `runtime: nvidia`
+    network_mode: host
+    ipc: host
+    stdin_open: true
+    tty: true
+    working_dir: /home/${DEVELOPER}
+
+    volumes:
+      # build configuration (read-only)
+      - ../blueprint.yaml:/home/${DEVELOPER}/blueprint.yaml:ro
+      - ../peach/libraries:/home/${DEVELOPER}/libraries
+      - ../peach/ros2_ws:/home/${DEVELOPER}/ros2_ws
+      # libraries
+      - lib-install:/home/${DEVELOPER}/.local
+      # ros2_ws
+      - ros2-build:/home/${DEVELOPER}/ros2_ws/build
+      - ros2-install:/home/${DEVELOPER}/ros2_ws/install
+      - ros2-log:/home/${DEVELOPER}/ros2_ws/log
+      # python3
+      - venvs:/home/${DEVELOPER}/.virtualenvs
+      - cache-pip:/home/${DEVELOPER}/.cache/pip
+      # other
+      - cache-shell:/home/${DEVELOPER}/.cache/shell
+      - /tmp/.X11-unix:/tmp/.X11-unix
+
+volumes:
+  # libraries
+  lib-install:
+  # ros2_ws
+  ros2-build:
+  ros2-install:
+  ros2-log:
+  # python3
+  venvs:
+  cache-pip:
+  # other
+  cache-shell:
