@@ -7,3 +7,6 @@
 [submodule "libraries/peach_featherstone"]
 	path = libraries/peach_featherstone
 	url = git@github.com:marinarasauced/peach_featherstone.git
+[submodule "libraries/peach_control_mppi"]
+	path = libraries/peach_control_mppi
+	url = git@github.com:marinarasauced/peach_control_mppi.git
