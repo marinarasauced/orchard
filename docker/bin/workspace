@@ -1107,23 +1107,39 @@ def print_env(
         root: Path
     ) -> None:
     """
-    Prints the shell lines for the rc files : the ROS 2 setup, the library install prefix paths, the workspace overlay, and virtualenvwrapper.
+    Prints the shell lines for the rc files : the ROS 2 setup, idempotent library install prefix paths, the workspace overlay, virtualenvwrapper, and a shell wrapper that re-sources after a successful `build`.
     """
     lib_install = root / LIB_INSTALL
     workspace = root / WORKSPACE
     venv_root = root / VENVS
     q = shlex.quote
+    cmd = q(COMMAND)
     distro = os.environ.get("ROS_DISTRO", "")
     setup = q(str(workspace / "install" / "local_setup."))
     lines = ['_shell=bash; [ -n "${ZSH_VERSION:-}" ] && _shell=zsh']
     lines.append(f'source {q(f"/opt/ros/{distro}/setup.")}"${{_shell}}"')
     for variable, subdirectory in INSTALLABLE:
-        lines.append(f'export {variable}={q(f"{lib_install}{subdirectory}")}"${{{variable}:+:${{{variable}}}}}"')
+        path = q(f"{lib_install}{subdirectory}")
+        lines.append(f'case ":${{{variable}:-}}:" in *:{path}:*) ;; *) export {variable}={path}"${{{variable}:+:${{{variable}}}}}" ;; esac')
     lines.append(f'[ -f {setup}"${{_shell}}" ] && source {setup}"${{_shell}}"')
     lines.append("unset _shell")
     lines.append(f"export WORKON_HOME={q(str(venv_root))}")
     lines.append('export VIRTUALENVWRAPPER_PYTHON="${VIRTUALENVWRAPPER_PYTHON:-/usr/bin/python3}"')
-    lines.append('command -v virtualenvwrapper.sh >/dev/null && source "$(command -v virtualenvwrapper.sh)"')
+    lines.append('command -v workon >/dev/null 2>&1 || { command -v virtualenvwrapper.sh >/dev/null && source "$(command -v virtualenvwrapper.sh)"; }')
+    lines.append(f'{COMMAND}() {{')
+    lines.append(f'    command {cmd} "$@"')
+    lines.append('    local _rc=$?')
+    lines.append('    if [ "${_rc}" -eq 0 ] && [ "${1:-}" = "build" ]; then')
+    lines.append('        case " $* " in')
+    lines.append('            *" --smoke "*|*" -h "*|*" --help "*) ;;')
+    lines.append('            *)')
+    lines.append(f'                eval "$(command {cmd} print 2>/dev/null)"')
+    lines.append('                hash -r 2>/dev/null || true')
+    lines.append('                ;;')
+    lines.append('        esac')
+    lines.append('    fi')
+    lines.append('    return "${_rc}"')
+    lines.append('}')
     print("\n".join(lines))
 
 
