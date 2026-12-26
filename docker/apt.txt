@@ -1,2 +1,16 @@
 # apt.txt
 # This file contains all additional packages to be installed with apt.
+
+ffmpeg
+libegl1
+libgl1
+libglu1-mesa
+libx11-6
+libxcursor1
+libxext6
+libxi6
+libxinerama1
+libxkbcommon0
+libxrandr2
+libxrender1
+pybind11-dev

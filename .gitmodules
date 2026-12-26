@@ -10,3 +10,6 @@
 [submodule "libraries/peach_control_mppi"]
 	path = libraries/peach_control_mppi
 	url = git@github.com:marinarasauced/peach_control_mppi.git
+[submodule "ros2_ws/src/newtonian"]
+	path = ros2_ws/src/newtonian
+	url = git@github.com:marinarasauced/newtonian.git

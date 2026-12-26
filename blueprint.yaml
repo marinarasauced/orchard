@@ -13,21 +13,25 @@ defaults:
   colcon:
     symlink_install: true
     args: []
-    cmake_args: []
+    cmake_args: [-DPython3_EXECUTABLE=/usr/bin/python3]
 
 # Python virtualenvs
 venvs:
+  newtonian:
+    requirements: "ros2_ws/src/newtonian/requirements.txt"
+    pip:
+      - "--no-build-isolation"
+      - "-e"
+      - "libraries/peach_featherstone/newton"
 
 # C++ libraries
 libraries:
-
   # math
   - name: peach_math
     path: libraries/peach_math
   # random
   - name: peach_random
     path: libraries/peach_random
-
   # dynamics
   - name: peach_featherstone
     path: libraries/peach_featherstone
@@ -35,7 +39,6 @@ libraries:
       - peach_math
     cmake_args:
       - -DPEACH_FEATHERSTONE_VERIFICATION=ON
-  
   # control::mppi
   - name: peach_control_mppi
     path: libraries/peach_control_mppi
@@ -44,3 +47,11 @@ libraries:
 
 # ROS 2 packages
 packages:
+  # newtonian
+  - name: newtonian_msgs
+    path: ros2_ws/src/newtonian/newtonian_msgs
+  - name: newtonian_srvs
+    path: ros2_ws/src/newtonian/newtonian_srvs
+  - name: newtonian
+    path: ros2_ws/src/newtonian/newtonian
+    venv: "newtonian"

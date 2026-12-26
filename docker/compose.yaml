@@ -26,6 +26,15 @@ services:
     tty: true
     working_dir: /home/${DEVELOPER}
 
+    environment:
+      - DISPLAY=${DISPLAY}
+      - XAUTHORITY=/tmp/.Xauthority
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - CUDA_MPS_PIPE_DIRECTORY=/tmp/nvidia-mps
+      - CUDA_MPS_LOG_DIRECTORY=/tmp/nvidia-mps-log
+
     volumes:
       # build configuration (read-only)
       - ../blueprint.yaml:/home/${DEVELOPER}/blueprint.yaml:ro
@@ -40,9 +49,14 @@ services:
       # python3
       - venvs:/home/${DEVELOPER}/.virtualenvs
       - cache-pip:/home/${DEVELOPER}/.cache/pip
+      - cache-warp:/home/${DEVELOPER}/.cache/warp
       # other
       - cache-shell:/home/${DEVELOPER}/.cache/shell
+      - ${XAUTHORITY}:/tmp/.Xauthority:ro
       - /tmp/.X11-unix:/tmp/.X11-unix
+      # CUDA
+      - /tmp/nvidia-mps:/tmp/nvidia-mps
+      - /tmp/nvidia-mps-log:/tmp/nvidia-mps-log
 
 volumes:
   # libraries
@@ -54,5 +68,6 @@ volumes:
   # python3
   venvs:
   cache-pip:
+  cache-warp:
   # other
   cache-shell:
