@@ -13,3 +13,6 @@
 [submodule "ros2_ws/src/newtonian"]
 	path = ros2_ws/src/newtonian
 	url = git@github.com:marinarasauced/newtonian.git
+[submodule "ros2_ws/src/peach/peach_estimator_terrain"]
+	path = ros2_ws/src/peach/peach_estimator_terrain
+	url = git@github.com:marinarasauced/peach_estimator_terrain
