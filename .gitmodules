@@ -1,0 +1,3 @@
+[submodule "libraries/peach_math"]
+	path = libraries/peach_math
+	url = git@github.com:marinarasauced/peach_math.git
