@@ -16,3 +16,9 @@
 [submodule "ros2_ws/src/peach/peach_estimator_terrain"]
 	path = ros2_ws/src/peach/peach_estimator_terrain
 	url = git@github.com:marinarasauced/peach_estimator_terrain
+[submodule "ros2_ws/src/peach/peach_controllers_mppi"]
+	path = ros2_ws/src/peach/peach_controllers_mppi
+	url = git@github.com:marinarasauced/peach_controllers_mppi
+[submodule "ros2_ws/src/peach/peach_controller_demos"]
+	path = ros2_ws/src/peach/peach_controller_demos
+	url = git@github.com:marinarasauced/peach_controller_demos

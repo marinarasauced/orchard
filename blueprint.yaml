@@ -58,3 +58,16 @@ packages:
   # estimators::terrain
   - name: peach_estimators_terrain
     path: ros2_ws/src/peach/peach_estimator_terrain
+  # controllers
+  - name: peach_controllers_mppi
+    path: ros2_ws/src/peach/peach_controllers_mppi
+    depends:
+      - peach_featherstone
+      - peach_control_mppi
+      - newtonian_msgs
+  # demos
+  - name: peach_controller_demos
+    path: ros2_ws/src/peach/peach_controller_demos
+    depends:
+      - peach_estimators_terrain
+      - peach_controllers_mppi
