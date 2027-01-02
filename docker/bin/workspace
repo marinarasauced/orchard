@@ -3,7 +3,7 @@
 Builds CMake libraries, Python virtual environments, and ROS 2 packages from the blueprint.
 
 usage : <command> <subcommand> [options] [target ...]
-  target    name | name/build | name/test | venv/<name>
+  target    name | name/build | name/test | venv/<name> | venv/<name>/test
 """
 
 from __future__ import annotations
@@ -135,6 +135,8 @@ class Venv:
     pip: list[str]
     system_site_packages: bool
     python: str
+    test: bool
+    tests: list[str]
 
 
 @dataclass
@@ -350,7 +352,7 @@ class Blueprint:
         for name, entry in entries.items():
             entry = entry or {}
             what = f"venvs.{name}"
-            _keys(entry=entry, allowed=("requirements", "pip", "system_site_packages", "python"), what=what)
+            _keys(entry=entry, allowed=("requirements", "pip", "system_site_packages", "python", "test", "tests"), what=what)
             requirements = [self._path(value=r) for r in _list(value=entry.get("requirements"), what=what)]
             for requirement in requirements:
                 if not requirement.is_file():
@@ -362,6 +364,8 @@ class Blueprint:
                 pip=_list(value=entry.get("pip"), what=what),
                 system_site_packages=bool(entry.get("system_site_packages", True)),
                 python=str(entry.get("python", "/usr/bin/python3")),
+                test=bool(entry.get("test", self.test)),
+                tests=_list(value=entry.get("tests"), what=f"{what}.tests"),
             )
 
     def _parse_libraries(
@@ -486,15 +490,22 @@ def fingerprint(
     for root in paths:
         root = Path(root)
         rows: list[str] = []
-        for directorypath, directorynames, filenames in os.walk(root):
-            directorynames[:] = [d for d in directorynames if d not in SKIPPABLE]
-            for file in filenames:
-                path = os.path.join(directorypath, file)
-                try:
-                    st = os.stat(path)
-                except FileNotFoundError:
-                    continue
-                rows.append(f"{os.path.relpath(path, root)} {st.st_size} {st.st_mtime_ns}")
+        if root.is_file():
+            try:
+                st = os.stat(root)
+            except FileNotFoundError:
+                continue
+            rows.append(f"{root.name} {st.st_size} {st.st_mtime_ns}")
+        else:
+            for directorypath, directorynames, filenames in os.walk(root):
+                directorynames[:] = [d for d in directorynames if d not in SKIPPABLE]
+                for file in filenames:
+                    path = os.path.join(directorypath, file)
+                    try:
+                        st = os.stat(path)
+                    except FileNotFoundError:
+                        continue
+                    rows.append(f"{os.path.relpath(path, root)} {st.st_size} {st.st_mtime_ns}")
         rows.sort()
         hash.update(f"{root}\n".encode())
         hash.update("\n".join(rows).encode())
@@ -641,9 +652,18 @@ class Runner:
             venv: Venv
         ) -> None:
         """
-        Adds the step of `venv`.
+        Adds the step of `venv` and its test step if `test` is true and `tests` is non-empty.
         """
         self._add(name=f"venv/{venv.name}", label=f"venv {venv.name}", stamp=venv.directory / ".workspace-stamp", key=lambda venv=venv: [self._venv_identity(venv=venv), [r.read_text() for r in venv.requirements], venv.pip], run=lambda venv=venv: self._venv_build(venv=venv))
+        if venv.test and venv.tests:
+            self._add(
+                name=f"venv/{venv.name}/test",
+                label=f"venv {venv.name} test",
+                stamp=venv.directory / ".workspace-test-stamp",
+                key=lambda venv=venv: [fingerprint(paths=self._venv_test_paths(venv=venv)), self._venv_test_commands(venv=venv)],
+                run=lambda venv=venv: self._venv_test(venv=venv),
+                dependencies=[f"venv/{venv.name}"],
+            )
 
     def _plan_package(
             self,
@@ -1002,6 +1022,73 @@ class Runner:
         if venv.pip:
             self.sh(command=[python, "-m", "pip", "install", *venv.pip], working=self.blueprint.root, env=env)
 
+    def _venv_test_commands(
+            self,
+            venv: Venv
+        ) -> list[list[str | Path]]:
+        """
+        Returns the test commands configured for `venv`.
+        """
+        python = self._venv_python(venv=venv)
+        commands: list[list[str | Path]] = []
+        for spec in venv.tests:
+            tokens = shlex.split(spec)
+            if not tokens:
+                continue
+            if tokens[0].startswith("-"):
+                commands.append([python, *tokens])
+            elif len(tokens) == 1 and (self.blueprint.root / tokens[0]).is_dir():
+                commands.append([python, "-m", "unittest", "discover", "-s", tokens[0], "-t", tokens[0], "-v"])
+            else:
+                commands.append([python, *tokens])
+        return commands
+
+    def _venv_test_paths(
+            self,
+            venv: Venv
+        ) -> list[Path]:
+        """
+        Returns local source and test paths whose changes invalidate the test stamp of `venv`.
+        """
+        seen: dict[Path, None] = {}
+
+        def add_if_exists(raw: str) -> None:
+            if not raw or raw.startswith("-"):
+                return
+            candidate = Path(raw)
+            if not candidate.is_absolute():
+                candidate = self.blueprint.root / candidate
+            if candidate.exists():
+                seen[candidate.resolve()] = None
+
+        expect_editable = False
+        for token in venv.pip:
+            if expect_editable:
+                add_if_exists(token.split("[", 1)[0])
+                expect_editable = False
+                continue
+            if token in ("-e", "--editable"):
+                expect_editable = True
+            elif token.startswith("--editable="):
+                add_if_exists(token.split("=", 1)[1].split("[", 1)[0])
+
+        for spec in venv.tests:
+            for token in shlex.split(spec):
+                add_if_exists(token)
+
+        return sorted(seen)
+
+    def _venv_test(
+            self,
+            venv: Venv
+        ) -> None:
+        """
+        Runs the configured test commands inside `venv`.
+        """
+        env = self._venv_env(venv=venv)
+        for command in self._venv_test_commands(venv=venv):
+            self.sh(command=command, working=self.blueprint.root, env=env, on_failure=True)
+
     def _colcon(
             self,
             package: Package
@@ -1090,10 +1177,19 @@ class Runner:
         packages = {package.name: package for package in self.blueprint.packages}
         for t in targets:
             if t.startswith("venv/"):
-                name = t.removeprefix("venv/")
-                if name not in self.blueprint.venvs:
+                rest = t.removeprefix("venv/")
+                if rest.endswith("/test"):
+                    name = rest.removesuffix("/test")
+                    if name not in self.blueprint.venvs:
+                        raise BlueprintError(f"unknown target '{t}'")
+                    stamp = self.blueprint.venvs[name].directory / ".workspace-test-stamp"
+                    detail = "removed test stamp" if stamp.exists() else "nothing to remove"
+                    stamp.unlink(missing_ok=True)
+                    print(paint(text=f"[clean] venv/{name}/test : {detail}", style="clean"))
+                    continue
+                if rest not in self.blueprint.venvs:
                     raise BlueprintError(f"unknown target '{t}'")
-                self._clean_venv(venv=self.blueprint.venvs[name])
+                self._clean_venv(venv=self.blueprint.venvs[rest])
                 continue
             name = t.split("/")[0]
             if name in libraries:

@@ -40,7 +40,6 @@ services:
       - ../blueprint.yaml:/home/${DEVELOPER}/blueprint.yaml:ro
       - ../modules:/home/${DEVELOPER}/modules
       - ../libraries:/home/${DEVELOPER}/libraries
-      - ../modules:/home/${DEVELOPER}/modules
       - ../ros2_ws:/home/${DEVELOPER}/ros2_ws
       # libraries
       - lib-install:/home/${DEVELOPER}/.local
