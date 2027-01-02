@@ -31,10 +31,12 @@ RUN apt-get update \
 
 ARG VIRTUALENV_VERSION=21.3.0
 ARG VIRTUALENVWRAPPER_VERSION=6.1.1
+ARG UV_VERSION=0.13.5
 
 RUN pip install --no-cache-dir --break-system-packages \
         virtualenv==${VIRTUALENV_VERSION} \
-        virtualenvwrapper==${VIRTUALENVWRAPPER_VERSION}
+        virtualenvwrapper==${VIRTUALENVWRAPPER_VERSION} \
+        uv==${UV_VERSION}
 
 ARG ROS_DISTRO=lyrical
 ARG ROS_META=ros-${ROS_DISTRO}-ros-base
@@ -80,6 +82,8 @@ ENV USERNAME=${USERNAME}
 ENV COMMAND=${COMMAND}
 ENV BLUEPRINT=/home/${USERNAME}/blueprint.yaml
 ENV PIP_CACHE_DIR=/home/${USERNAME}/.cache/pip
+ENV UV_CACHE_DIR=/home/${USERNAME}/.cache/uv
+ENV UV_PYTHON_INSTALL_DIR=/home/${USERNAME}/.cache/uv/python
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 ENV VIRTUALENVWRAPPER_PYTHON=/usr/bin/python3
 ENV WORKON_HOME=/home/${USERNAME}/.virtualenvs

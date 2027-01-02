@@ -23,6 +23,16 @@ venvs:
       - "--no-build-isolation"
       - "-e"
       - "libraries/peach_featherstone/newton"
+  nectarine:
+    python: "3.12"
+    system_site_packages: false
+    pip:
+      - "-e"
+      - "modules/nectarine/nectarine_lyapunov_shaping"
+      - "-e"
+      - "modules/nectarine/nectarine_adversarial_motion_priors"
+      - "-e"
+      - "modules/nectarine/nectarine_symmetrization"
 
 # C++ libraries
 libraries:

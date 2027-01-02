@@ -361,7 +361,7 @@ class Blueprint:
                 requirements=requirements,
                 pip=_list(value=entry.get("pip"), what=what),
                 system_site_packages=bool(entry.get("system_site_packages", True)),
-                python=entry.get("python", "/usr/bin/python3"),
+                python=str(entry.get("python", "/usr/bin/python3")),
             )
 
     def _parse_libraries(
@@ -867,6 +867,43 @@ class Runner:
         bdir = self._bdir(library=library)
         self.sh(command=["ctest", "--test-dir", bdir, "--output-on-failure", *library.test_args], working=bdir, extra=library.env, on_failure=True)
 
+    @staticmethod
+    def _find_python(
+            spec: str
+        ) -> str | None:
+        """
+        Resolves a Python interpreter path, command name, or version spec without downloading.
+        """
+        if "/" in spec:
+            return spec if Path(spec).is_file() else None
+        if found := shutil.which(spec):
+            return found
+        if uv := shutil.which("uv"):
+            probe = subprocess.run([uv, "python", "find", "--no-project", "--no-python-downloads", spec], capture_output=True, text=True)
+            if probe.returncode == 0 and probe.stdout.strip():
+                return probe.stdout.strip()
+        return None
+
+    def _ensure_python(
+            self,
+            venv: Venv
+        ) -> str:
+        """
+        Resolves the interpreter for `venv`, installing it with `uv` when `venv.python` is a version spec.
+        """
+        found = self._find_python(spec=venv.python)
+        if found is not None:
+            return found
+        if "/" in venv.python:
+            raise BlueprintError(f"venv {venv.name} : python interpreter not found : {venv.python}")
+        if shutil.which("uv") is None:
+            raise BlueprintError(f"venv {venv.name} : python '{venv.python}' not found and 'uv' is not installed")
+        self.sh(command=["uv", "python", "install", venv.python], working=self.blueprint.root)
+        found = self._find_python(spec=venv.python)
+        if found is None:
+            raise BlueprintError(f"venv {venv.name} : failed to resolve python '{venv.python}' after uv install")
+        return found
+
     def _venv_identity(
             self,
             venv: Venv
@@ -875,9 +912,20 @@ class Runner:
         Returns the values that make `venv` ; i.e., the interpreter, its version, `system_site_packages`, and the folder.
         """
         if venv.name not in self.identities:
-            version = subprocess.run([venv.python, "-c", "import sys; print(sys.version)"], check=True, capture_output=True, text=True).stdout.strip()
+            executable = self._find_python(spec=venv.python)
+            if executable is None:
+                return {
+                    "python": venv.python,
+                    "executable": None,
+                    "version": None,
+                    "system_site_packages": venv.system_site_packages,
+                    "dir": str(venv.directory),
+                    "tool": "mkvirtualenv",
+                }
+            version = subprocess.run([executable, "-c", "import sys; print(sys.version)"], check=True, capture_output=True, text=True).stdout.strip()
             self.identities[venv.name] = {
                 "python": venv.python,
+                "executable": executable,
                 "version": version,
                 "system_site_packages": venv.system_site_packages,
                 "dir": str(venv.directory),
@@ -930,13 +978,15 @@ class Runner:
         """
         Makes `venv` if necessary and then installs colcon, the requirement files, and the `pip` specs.
         """
+        executable = self._ensure_python(venv=venv)
+        self.identities.pop(venv.name, None)
         identity_file = venv.directory / ".workspace-identity"
         identity = json.dumps(self._venv_identity(venv=venv), sort_keys=True)
         if venv.directory.exists() and (not identity_file.is_file() or identity_file.read_text() != identity):
             print(paint(text=f"       python, system_site_packages, folder or tool changed : removing {venv.directory}", style="note"))
             shutil.rmtree(venv.directory)
         if not venv.directory.exists():
-            args = ["-p", venv.python]
+            args = ["-p", executable]
             if venv.system_site_packages:
                 args.append("--system-site-packages")
             self._wrapper("mkvirtualenv", *args, venv.name)

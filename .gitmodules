@@ -22,3 +22,12 @@
 [submodule "ros2_ws/src/peach/peach_controller_demos"]
 	path = ros2_ws/src/peach/peach_controller_demos
 	url = git@github.com:marinarasauced/peach_controller_demos
+[submodule "modules/nectarine/nectarine_lyapunov_shaping"]
+	path = modules/nectarine/nectarine_lyapunov_shaping
+	url = git@github.com:marinarasauced/nectarine_lyapunov_shaping
+[submodule "modules/nectarine/nectarine_adversarial_motion_priors"]
+	path = modules/nectarine/nectarine_adversarial_motion_priors
+	url = git@github.com:marinarasauced/nectarine_adversarial_motion_priors.git
+[submodule "modules/nectarine/nectarine_symmetrization"]
+	path = modules/nectarine/nectarine_symmetrization
+	url = git@github.com:marinarasauced/nectarine_symmetrization.git

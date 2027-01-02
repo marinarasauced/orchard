@@ -38,7 +38,9 @@ services:
     volumes:
       # build configuration (read-only)
       - ../blueprint.yaml:/home/${DEVELOPER}/blueprint.yaml:ro
+      - ../modules:/home/${DEVELOPER}/modules
       - ../libraries:/home/${DEVELOPER}/libraries
+      - ../modules:/home/${DEVELOPER}/modules
       - ../ros2_ws:/home/${DEVELOPER}/ros2_ws
       # libraries
       - lib-install:/home/${DEVELOPER}/.local
@@ -49,6 +51,7 @@ services:
       # python3
       - venvs:/home/${DEVELOPER}/.virtualenvs
       - cache-pip:/home/${DEVELOPER}/.cache/pip
+      - cache-uv:/home/${DEVELOPER}/.cache/uv
       - cache-warp:/home/${DEVELOPER}/.cache/warp
       # other
       - cache-shell:/home/${DEVELOPER}/.cache/shell
@@ -68,6 +71,7 @@ volumes:
   # python3
   venvs:
   cache-pip:
+  cache-uv:
   cache-warp:
   # other
   cache-shell:
